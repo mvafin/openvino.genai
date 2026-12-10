@@ -200,11 +200,13 @@ def test_generated_gguf_continuous_batching(request, generated_model, numeric_to
         pipeline.step()
         steps += 1
         assert steps < 128, f"{model.name}: scheduler did not finish"
+    # Fused SSM changes Nemotron-H log probabilities without changing the generated tokens.
+    atol = 4e-3 if arch == "nemotron_h" else 1e-4
     for handle, reference in zip(handles, references):
         outputs = handle.read_all()
         assert len(outputs) == 1
         assert outputs[0].generated_ids == reference["generated_ids"], model.name
-        np.testing.assert_allclose(outputs[0].generated_log_probs, reference["log_probs"], atol=1e-4, rtol=0)
+        np.testing.assert_allclose(outputs[0].generated_log_probs, reference["log_probs"], atol=atol, rtol=0)
 
 
 def test_generated_gguf_recurrent_chat_cancel(generated_model, numeric_tokenizer):
